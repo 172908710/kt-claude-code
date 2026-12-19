@@ -10,6 +10,7 @@ from claude_agent_sdk import ClaudeAgentOptions
 
 from kohakuterrarium.llm.base import ToolSchema
 
+from kt_claude_code.catalog import CONTEXT_WINDOW
 from kt_claude_code.tool_bridge import SERVER_NAME, build_mcp_server, defer_hooks
 
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
@@ -24,6 +25,11 @@ QUIET_ENV = {
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
     "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1",
 }
+# KT compacts the conversation at its own ``max_context``. The CLI's default
+# auto-compact window is smaller than the models' (400K since CLI 2.1.334), and
+# KT never sees the summary it makes: past that size every step would resume
+# the full history and compact it again. Give the CLI the whole window instead.
+COMPACT_ENV = {"CLAUDE_CODE_AUTO_COMPACT_WINDOW": str(CONTEXT_WINDOW)}
 
 
 @dataclass(frozen=True)
@@ -50,7 +56,7 @@ def build_options(
         "setting_sources": [],
         "strict_mcp_config": True,
         "cwd": cwd,
-        "env": dict(QUIET_ENV),
+        "env": {**QUIET_ENV, **COMPACT_ENV},
         "include_partial_messages": True,
         "model": settings.model,
         "thinking": settings.thinking or DEFAULT_THINKING,

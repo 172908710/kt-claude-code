@@ -4,7 +4,9 @@ from pathlib import Path
 
 from kohakuterrarium.llm.base import ToolSchema
 
+from kt_claude_code.catalog import CONTEXT_GROUP
 from kt_claude_code.options import (
+    COMPACT_ENV,
     DEFAULT_THINKING,
     QUIET_ENV,
     StepSettings,
@@ -30,7 +32,7 @@ def test_no_builtin_tools_no_settings_and_quiet_env():
     assert opts.tools == []
     assert opts.setting_sources == []
     assert opts.strict_mcp_config is True
-    assert opts.env == QUIET_ENV
+    assert opts.env == {**QUIET_ENV, **COMPACT_ENV}
     assert "CLAUDE_CONFIG_DIR" not in opts.env
     # No update check, telemetry or title request on each start.
     assert opts.env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] == "1"
@@ -42,6 +44,12 @@ def test_no_builtin_tools_no_settings_and_quiet_env():
     assert opts.resume is None
     assert opts.mcp_servers == {} and opts.hooks is None
     assert opts.system_prompt == ""
+
+
+def test_cli_auto_compact_window_covers_every_context_option():
+    # A smaller window makes the CLI compact before KT does, on every step.
+    window = int(_build().env["CLAUDE_CODE_AUTO_COMPACT_WINDOW"])
+    assert window >= max(option["max_context"] for option in CONTEXT_GROUP.values())
 
 
 def test_system_prompt_file_resume_effort_and_cli_path():

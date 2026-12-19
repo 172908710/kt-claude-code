@@ -56,7 +56,8 @@ Each preset has two variation groups:
 | `context` | `200k`, `400k`, `700k`, `1m` | `1m` |
 
 `context` sets KT's own `max_context`, which decides when KT compacts the
-conversation; the models' window is 1M either way. Example:
+conversation; the models' window is 1M either way, and the CLI is told to use
+all of it so it does not compact first. Example:
 `claude-code/claude-code-opus-5.5@reasoning=max,context=400k`.
 
 Pick a preset in Settings, with `/model`, or:
@@ -167,9 +168,14 @@ directory and the account context it shows the model.
 
 KT's own (non-blocking) compaction is the one that normally runs: it fires at
 `max_context × threshold`, well before the CLI's auto-compact point near the
-1M window. The CLI's compaction stays on only as a fallback (for example after
-one very large tool result). When it happens, the package logs a warning and
-reports the pre-compaction prompt size, so KT compacts on its next check.
+1M window. The CLI's own default is lower (a 400K window since Claude Code
+2.1.334, so it compacts at about 367K), and KT never sees the summary it
+makes: every later step would compact the full history again. The package
+therefore starts the CLI with `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000`, which
+also replaces a value set in your environment. The CLI's compaction stays on
+only as a fallback (for example after one very large tool result). When it
+happens, the package logs a warning and reports the pre-compaction prompt
+size, so KT compacts on its next check.
 
 ## Limits
 

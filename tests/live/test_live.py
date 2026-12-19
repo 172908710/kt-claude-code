@@ -68,10 +68,12 @@ class CountingClients:
 
     def __init__(self):
         self.started = 0
+        self.last: ClaudeSDKClient | None = None
 
     def __call__(self, options):
         self.started += 1
-        return ClaudeSDKClient(options)
+        self.last = ClaudeSDKClient(options)
+        return self.last
 
 
 @pytest.fixture
@@ -109,6 +111,14 @@ async def test_plain_step_uses_kt_system_prompt_and_cleans_up(provider):
     assert provider.last_usage.get("completion_tokens", 0) > 0
     await provider.close()
     assert _leftovers(provider) == []
+
+
+async def test_the_cli_leaves_compaction_to_kt(provider, clients):
+    await _step(provider, [{"role": "user", "content": "Reply with: ok"}])
+    # The CLI applies its default window (400K) only after a model call. KT
+    # compacts at 800K with the largest ``context`` option.
+    usage = await clients.last.get_context_usage()
+    assert usage["autoCompactThreshold"] > 900_000
 
 
 async def test_native_tool_round_trip_with_parallel_calls(provider, clients):
